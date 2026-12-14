@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESSU Salcedo Paddlers — Pickleball Open Play Manager</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp sports & UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        court: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        limeball: '#bef264'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars & transitions */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .court-surface {
+            background: linear-gradient(135deg, #166534 0%, #15803d 100%);
+            position: relative;
+        }
+        .court-lines::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.45);
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        .kitchen-zone {
+            background: rgba(15, 23, 42, 0.18);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(190, 242, 100, 0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(190, 242, 100, 0); }
+        }
+        .match-point-glow {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-lime-400 text-navy-950 flex items-center justify-center shadow-md border border-lime-300/60 shrink-0" title="ESSU Salcedo Paddlers">
+                    <!-- Custom ESSU Salcedo Paddlers Emblem SVG -->
+                    <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Pickleball Paddle Face -->
+                        <rect x="6" y="4" width="17" height="20" rx="6" transform="rotate(-15 6 4)" fill="#090d16" stroke="#bef264" stroke-width="2"/>
+                        <!-- Paddle Handle -->
+                        <rect x="15.5" y="22.5" width="4.5" height="9" rx="2" transform="rotate(-15 15.5 22.5)" fill="#090d16" stroke="#bef264" stroke-width="1.5"/>
+                        <!-- Pickleball with Holes -->
+                        <circle cx="25.5" cy="12" r="5.5" fill="#bef264" stroke="#090d16" stroke-width="1.5"/>
+                        <circle cx="24" cy="10.5" r="0.85" fill="#090d16"/>
+                        <circle cx="27" cy="10.5" r="0.85" fill="#090d16"/>
+                        <circle cx="25.5" cy="13.5" r="0.85" fill="#090d16"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">ESSU Salcedo <span class="text-limeball">Paddlers</span></h1>
+                        <span id="phaseBadge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Phase 1: Initial Round
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Open Play Manager &bull; 11-Point <span id="headerModeLabel">Doubles (2v2)</span> &bull; Winners vs. Winners / Losers vs. Losers</p>
+                </div>
+            </div>
+
+            <!-- Global Action Bar -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Singles (1v1) / Doubles (2v2) Mode Selector -->
+                <div class="inline-flex rounded-xl bg-navy-800 p-1 border border-slate-700" role="group" aria-label="Match Format">
+                    <button type="button" id="modeBtnDoubles" onclick="setGameMode('doubles')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-limeball text-navy-950 transition">
+                        <i class="fa-solid fa-user-group mr-1"></i>Pair (2v2)
+                    </button>
+                    <button type="button" id="modeBtnSingles" onclick="setGameMode('singles')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+                        <i class="fa-solid fa-user mr-1"></i>Single (1v1)
+                    </button>
+                </div>
+
+                <!-- Win-by-2 Toggle -->
+                <label class="flex items-center gap-2 bg-navy-800 hover:bg-slate-700/80 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer border border-slate-700 transition select-none" title="Toggle exact 11 points vs Win by 2">
+                    <input type="checkbox" id="winByTwoToggle" class="accent-limeball w-4 h-4 rounded cursor-pointer">
+                    <span>Win by 2</span>
+                </label>
+
+                <!-- Add Court -->
+                <button onclick="addCourt()" class="bg-navy-800 hover:bg-slate-700 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-plus text-limeball"></i>
+                    <span>Add Court</span>
+                </button>
+
+                <!-- Fill All Empty Courts -->
+                <button onclick="fillAllEmptyCourts()" class="bg-limeball hover:bg-lime-300 text-navy-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Fill Empty Courts</span>
+                </button>
+
+                <!-- Reset / Menu -->
+                <button onclick="openResetModal()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition active:scale-95" title="Reset Session">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Session Progress Bar -->
+        <div class="bg-navy-950/90 px-4 sm:px-6 py-2 border-t border-slate-800/80 text-xs">
+            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-4 text-slate-300">
+                    <span><strong class="text-white" id="statActivePlayers">0</strong> Active Players</span>
+                    <span class="text-slate-600">|</span>
+                    <span><strong class="text-amber-400" id="statCurrentRound">Round 1</strong> (<span id="statRoundRemaining">0</span> left)</span>
+                    <span class="text-slate-600">|</span>
+                    <span><strong class="text-emerald-400" id="statWinnersCount">0</strong> Winners Bracket</span>
+                    <span class="text-slate-600">|</span>
+                    <span><strong class="text-sky-400" id="statLosersCount">0</strong> Losers Bracket</span>
+                    <span class="text-slate-600">|</span>
+                    <span><strong class="text-limeball" id="statCompletedMatches">0</strong> Matches Done</span>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <span class="text-slate-400 whitespace-nowrap" id="phaseProgressLabel">Equal Play Fairness: 100%</span>
+                    <div class="w-full sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="phaseProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-limeball transition-all duration-500" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Dashboard Layout -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT / CENTER: Active Courts + Match History & Leaderboard Tabs (8 cols on lg) -->
+        <div class="lg:col-span-8 flex flex-col gap-6">
+
+            <!-- Courts Section Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-border-all text-court-600"></i>
+                        Active Courts (<span id="courtCountBadge">1</span>)
+                    </h2>
+                    <p class="text-xs text-slate-500">First to <strong id="targetScoreText">11</strong> points wins. Finishing a match automatically moves players into Winner or Loser brackets.</p>
+                </div>
+
+                <!-- On Deck / Up Next Preview Pill -->
+                <div id="nextUpBanner" class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2 text-xs">
+                    <span class="font-bold text-court-700 uppercase tracking-wider flex items-center gap-1">
+                        <i class="fa-solid fa-forward-step"></i> Next Queue:
+                    </span>
+                    <span id="nextQueueSummary" class="text-slate-600 font-medium">Waiting for players...</span>
+                </div>
+            </div>
+
+            <!-- Courts Grid -->
+            <div id="courtsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Dynamic Court Cards Rendered Here -->
+            </div>
+
+            <!-- Bottom Section: Tabs for Match History & Leaderboard -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mt-2">
+                <div class="flex flex-wrap items-center justify-between border-b border-slate-200 px-4 sm:px-6 pt-3 bg-slate-50/70 gap-2">
+                    <div class="flex gap-2">
+                        <button onclick="switchBottomTab('leaderboard')" id="tabBtnLeaderboard" class="px-4 py-2.5 text-sm font-bold border-b-2 border-court-600 text-court-700 transition">
+                            <i class="fa-solid fa-trophy mr-1.5"></i>Live Standings
+                        </button>
+                        <button onclick="switchBottomTab('history')" id="tabBtnHistory" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                            <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Match History (<span id="historyCountBadge">0</span>)
+                        </button>
+                    </div>
+                    <button onclick="exportLeaderboardCSV()" class="mb-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-csv text-court-700"></i> Export CSV
+                    </button>
+                </div>
+
+                <!-- Tab 1: Leaderboard -->
+                <div id="tabContentLeaderboard" class="p-4 sm:p-5 overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                                <th class="py-2.5 px-3 rounded-tl-lg">Rank</th>
+                                <th class="py-2.5 px-3">Player</th>
+                                <th class="py-2.5 px-3">Bracket</th>
+                                <th class="py-2.5 px-3 text-center">GP</th>
+                                <th class="py-2.5 px-3 text-center">W - L</th>
+                                <th class="py-2.5 px-3 text-center">Win %</th>
+                                <th class="py-2.5 px-3 text-center">PF / PA</th>
+                                <th class="py-2.5 px-3 text-right rounded-tr-lg">Diff</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 2: Match History -->
+                <div id="tabContentHistory" class="hidden p-4 sm:p-5 max-h-[420px] overflow-y-auto">
+                    <div id="matchHistoryList" class="flex flex-col gap-3">
+                        <p class="text-sm text-slate-400 text-center py-8">No completed matches yet. Finish a game on any court to record results!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: Player Roster & Queue Management (4 cols on lg) -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden sticky top-24 max-h-[calc(100vh-7rem)]">
+            <!-- Roster Header -->
+            <div class="p-4 bg-navy-900 text-white">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-display font-bold text-base sm:text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-users text-limeball"></i>
+                        Player Roster (<span id="rosterTotalCount">0</span>)
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="loadSample32Players()" class="text-xs bg-navy-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg font-semibold transition" title="Quick-fill 32 sample players">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1 text-limeball"></i>Sample 32
+                        </button>
+                        <button onclick="openBulkAddModal()" class="text-xs bg-navy-800 hover:bg-slate-700 text-limeball border border-slate-700 px-2.5 py-1.5 rounded-lg font-semibold transition">
+                            <i class="fa-solid fa-user-plus mr-1"></i>Bulk Add
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Add Single Player -->
+                <form onsubmit="handleAddPlayer(event)" class="flex gap-2">
+                    <input type="text" id="newPlayerName" placeholder="Add new player name..." required
+                        class="flex-1 bg-navy-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-limeball">
+                    <button type="submit" class="bg-limeball hover:bg-lime-300 text-navy-950 font-bold px-3.5 py-2 rounded-xl text-sm transition active:scale-95">
+                        Add
+                    </button>
+                </form>
+            </div>
+
+            <!-- Filter & Search Controls -->
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-col gap-2">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="playerSearchInput" oninput="renderRoster()" placeholder="Search players..."
+                        class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-court-500">
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    <button onclick="setRosterFilter('all')" id="filterAll" class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-navy-900 text-white transition">All</button>
+                    <button onclick="setRosterFilter('unplayed')" id="filterUnplayed" class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Unplayed</button>
+                    <button onclick="setRosterFilter('win')" id="filterWin" class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Winners</button>
+                    <button onclick="setRosterFilter('loss')" id="filterLoss" class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Losers</button>
+                    <button onclick="setRosterFilter('resting')" id="filterResting" class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Resting</button>
+                </div>
+            </div>
+
+            <!-- Scrollable Roster List -->
+            <div id="rosterList" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2">
+                <!-- Player items rendered by JS -->
+            </div>
+        </aside>
+    </main>
+
+    <!-- MODAL: Swap / Manual Player Assignment -->
+    <div id="swapModal" class="fixed inset-0 bg-navy-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-base">Swap Court Player</h3>
+                <button onclick="closeSwapModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5">
+                <p class="text-xs text-slate-500 mb-3">Select an available bench player to put onto <strong id="swapTargetLabel" class="text-slate-800">Court 1</strong>:</p>
+                <input type="text" id="swapSearchInput" oninput="renderSwapCandidates()" placeholder="Filter available players..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm mb-3 focus:outline-none focus:border-court-600">
+                <div id="swapCandidatesList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                    <!-- Available players -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Bulk Import Players -->
+    <div id="bulkModal" class="fixed inset-0 bg-navy-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-base">Bulk Add Players</h3>
+                <button onclick="closeBulkAddModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 flex flex-col gap-3">
+                <p class="text-xs text-slate-600">Enter player names separated by new lines or commas:</p>
+                <textarea id="bulkNamesInput" rows="6" placeholder="Alex Rivera&#10;Jordan Taylor&#10;Casey Morgan&#10;..." class="w-full p-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-court-600"></textarea>
+                <div class="flex justify-end gap-2 mt-2">
+                    <button onclick="closeBulkAddModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button onclick="submitBulkPlayers()" class="px-4 py-2 rounded-xl text-sm font-bold bg-court-600 hover:bg-court-700 text-white">Import Players</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Reset Session Confirmation -->
+    <div id="resetModal" class="fixed inset-0 bg-navy-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-base"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Reset Open Play Session</h3>
+                <button onclick="closeResetModal()" class="text-rose-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 flex flex-col gap-3">
+                <p class="text-sm text-slate-700">Choose how you would like to reset the session:</p>
+                <button onclick="resetScoresOnly()" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-court-500 hover:bg-court-50 transition">
+                    <div class="font-bold text-sm text-slate-900">Keep Current Players & Reset Scores</div>
+                    <div class="text-xs text-slate-500">Clears courts, match history, and sets all players back to Round 1 (Unplayed).</div>
+                </button>
+                <button onclick="resetToEmptySession()" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-rose-500 hover:bg-rose-50 transition">
+                    <div class="font-bold text-sm text-rose-700">Clear All Players & Reset to 1 Court</div>
+                    <div class="text-xs text-slate-500">Removes all players, resets to 1 empty court, and clears all session data.</div>
+                </button>
+                <div class="flex justify-end mt-2">
+                    <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DinkMaster Open Play Manager
+         * Core Logic:
+         * - Starts empty with 0 players and 1 default court (dynamically add more courts & players anytime).
+         * - 11-point scoring system (optional Win-by-2 toggle).
+         * - Phase 1 (Initial Round): Prioritizes players with 0 games played (or lowest gamesPlayed)
+         *   until EVERY active player has completed at least 1 game.
+         * - Phase 2 (Winners vs. Winners & Losers vs. Losers): Once all active players have played
+         *   at least once, the matchmaking engine forms 4-player groups exclusively from the
+         *   Winner pool (lastResult === 'win') or Loser pool (lastResult === 'loss'), shuffling
+         *   partners so players face fresh opponents in their bracket.
+         */
+
+        const STORAGE_KEY = 'dinkmaster_open_play_empty_v1';
+
+        const SAMPLE_PLAYERS_LIST = [
+            "Marcus Vance", "Elena Rostova", "Devon Brooks", "Sophia Chen",
+            "Liam O'Connor", "Maya Lin", "Julian Mercer", "Chloe Bennett",
+            "Noah Sterling", "Aria Patel", "Lucas Hayes", "Zoe Alvarez",
+            "Ethan Wright", "Hannah Kim", "Caleb Foster", "Nadia Kowalski",
+            "Owen Gallagher", "Tessa Vance", "Isaac Morales", "Sienna Reid",
+            "Gabriel Cruz", "Audrey Stone", "Miles Carter", "Lydia Park",
+            "Xavier Ramos", "Clara Jensen", "Damon Price", "Valerie Cho",
+            "Leo Fitzgerald", "Naomi Sato", "Connor Walsh", "Iris Delgado"
+        ];
+
+        // Global Application State
+        let state = {
+            players: [],
+            courts: [],
+            history: [],
+            winByTwo: false,
+            gameMode: 'doubles' // 'doubles' (2v2) | 'singles' (1v1)
+        };
+
+        let currentRosterFilter = 'all';
+        let activeSwapContext = null; // { courtId, team: 'A'|'B', slotIndex: 0|1 }
+
+        // ==========================================
+        // INITIALIZATION & PERSISTENCE
+        // ==========================================
+
+        function createDefaultCourts(count = 1) {
+            const courts = [];
+            for (let i = 1; i <= count; i++) {
+                courts.push({
+                    id: 'court_' + i + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                    name: `Court ${i}`,
+                    teamA: [], // array of 1 (singles) or 2 (doubles) player IDs
+                    teamB: [], // array of 1 (singles) or 2 (doubles) player IDs
+                    scoreA: 0,
+                    scoreB: 0,
+                    matchType: null,
+                    format: 'doubles'
+                });
+            }
+            return courts;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Failed to save state:', err);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.courts) && parsed.courts.length > 0) {
+                        state = {
+                            gameMode: 'doubles',
+                            ...parsed
+                        };
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load saved state:', err);
+            }
+            // Fresh empty setup with 0 players and 1 court
+            state.players = [];
+            state.courts = createDefaultCourts(1);
+            state.history = [];
+            state.winByTwo = false;
+            state.gameMode = 'doubles';
+            saveState();
+        }
+
+        function setGameMode(mode) {
+            if (mode !== 'singles' && mode !== 'doubles') return;
+            state.gameMode = mode;
+            saveState();
+            renderAll();
+            showToast(
+                mode === 'singles'
+                    ? 'Switched to Singles (1v1 — 2 players per court).'
+                    : 'Switched to Pair / Doubles (2v2 — 4 players per court).',
+                'info'
+            );
+        }
+
+        // ==========================================
+        // HELPER QUERIES & PHASE DETECTION
+        // ==========================================
+
+        function getPlayerById(id) {
+            return state.players.find(p => p.id === id) || null;
+        }
+
+        function getOnCourtPlayerIds() {
+            const ids = new Set();
+            state.courts.forEach(c => {
+                c.teamA.forEach(id => ids.add(id));
+                c.teamB.forEach(id => ids.add(id));
+            });
+            return ids;
+        }
+
+        function getAvailableBenchPlayers() {
+            const onCourt = getOnCourtPlayerIds();
+            return state.players.filter(p => p.active && !onCourt.has(p.id));
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getSessionPhaseInfo() {
+            const activePlayers = state.players.filter(p => p.active);
+            const totalActive = activePlayers.length;
+            if (totalActive === 0) {
+                return {
+                    totalActive: 0,
+                    minGames: 0,
+                    maxGames: 0,
+                    currentRound: 1,
+                    remainingInRound: 0,
+                    pct: 0,
+                    isInitialRoundComplete: false
+                };
+            }
+
+            const minGames = Math.min(...activePlayers.map(p => p.gamesPlayed));
+            const maxGames = Math.max(...activePlayers.map(p => p.gamesPlayed));
+            const currentRound = minGames + 1;
+            const remainingInRound = activePlayers.filter(p => p.gamesPlayed === minGames).length;
+            const completedInRound = totalActive - remainingInRound;
+            const pct = Math.round((completedInRound / totalActive) * 100);
+            const isInitialRoundComplete = minGames >= 1;
+
+            return {
+                totalActive,
+                minGames,
+                maxGames,
+                currentRound,
+                remainingInRound,
+                pct,
+                isInitialRoundComplete
+            };
+        }
+
+        /**
+         * Forms 2 balanced/fresh teams from selected players:
+         * - Singles (2 players): 1v1, avoiding repeating the exact previous opponent if possible.
+         * - Doubles (4 players): 2v2, avoiding repeating the exact previous partner if possible.
+         */
+        function splitIntoFreshTeams(selectedPlayers, mode = state.gameMode) {
+            if (mode === 'singles' || selectedPlayers.length === 2) {
+                const [p0, p1] = shuffleArray(selectedPlayers);
+                return { teamA: [p0.id], teamB: [p1.id] };
+            }
+            const shuffled = shuffleArray(selectedPlayers);
+            const [p0, p1, p2, p3] = shuffled;
+            const p0Recent = p0.recentPartners || [];
+            if (p0Recent.includes(p1.id) && !p0Recent.includes(p2.id)) {
+                return { teamA: [p0.id, p2.id], teamB: [p1.id, p3.id] };
+            }
+            return { teamA: [p0.id, p1.id], teamB: [p2.id, p3.id] };
+        }
+
+        // ==========================================
+        // MATCHMAKING ENGINE
+        // ==========================================
+
+        /**
+         * Equal-Opportunity Matchmaking Engine (supports both Doubles 2v2 and Singles 1v1):
+         * 1. Guarantees equal court time across ALL active players by strictly prioritizing
+         *    players with the fewest games played (lowest `gamesPlayed` tier first) and
+         *    longest time waiting on the bench (`lastPlayedAt` ascending).
+         * 2. Picks 4 players in Doubles (`gameMode === 'doubles'`) or 2 players in Singles (`gameMode === 'singles'`).
+         * 3. Within the priority tier, groups Winners vs. Winners (`lastResult === 'win'`)
+         *    and Losers vs. Losers (`lastResult === 'loss'`).
+         */
+        function selectNextPlayers(benchPlayers, mode = state.gameMode) {
+            const needed = mode === 'singles' ? 2 : 4;
+            if (benchPlayers.length < needed) return null;
+
+            // Sort strictly by fewest games played first, then longest bench wait time
+            const sortedBench = [...benchPlayers].sort((a, b) => {
+                if (a.gamesPlayed !== b.gamesPlayed) return a.gamesPlayed - b.gamesPlayed;
+                const waitA = a.lastPlayedAt || 0;
+                const waitB = b.lastPlayedAt || 0;
+                if (waitA !== waitB) return waitA - waitB;
+                return Math.random() - 0.5;
+            });
+
+            const minGames = sortedBench[0].gamesPlayed;
+            const priorityTier = sortedBench.filter(p => p.gamesPlayed === minGames);
+
+            // PHASE 1: Round 1 (Unplayed players)
+            if (minGames === 0) {
+                if (priorityTier.length >= needed) {
+                    const chosen = shuffleArray(priorityTier.slice(0, Math.max(needed, priorityTier.length))).slice(0, needed);
+                    return { players: chosen, matchType: 'Round 1 (Equal Start)', format: mode };
+                } else {
+                    const nextTier = sortedBench.filter(p => p.gamesPlayed > 0);
+                    const chosen = [...priorityTier, ...nextTier.slice(0, needed - priorityTier.length)];
+                    return { players: chosen, matchType: 'Round 1 (Bridge)', format: mode };
+                }
+            }
+
+            // PHASE 2+: Equal Rounds + Winners vs. Winners / Losers vs. Losers
+            let candidatePool = priorityTier;
+            let isBridge = false;
+
+            if (priorityTier.length < needed) {
+                const nextTier = sortedBench.filter(p => p.gamesPlayed === minGames + 1);
+                candidatePool = [...priorityTier, ...nextTier];
+                isBridge = true;
+            }
+
+            const winners = candidatePool.filter(p => p.lastResult === 'win');
+            const losers = candidatePool.filter(p => p.lastResult === 'loss');
+            const sampleWindow = mode === 'singles' ? 4 : 6;
+
+            if (winners.length >= needed && losers.length >= needed) {
+                const avgWaitW = winners.slice(0, needed).reduce((s, p) => s + (p.lastPlayedAt || 0), 0);
+                const avgWaitL = losers.slice(0, needed).reduce((s, p) => s + (p.lastPlayedAt || 0), 0);
+                if (avgWaitW <= avgWaitL) {
+                    const topW = winners.slice(0, Math.min(winners.length, sampleWindow));
+                    return { players: shuffleArray(topW).slice(0, needed), matchType: `Winners Match (R${minGames + 1})`, format: mode };
+                } else {
+                    const topL = losers.slice(0, Math.min(losers.length, sampleWindow));
+                    return { players: shuffleArray(topL).slice(0, needed), matchType: `Losers Match (R${minGames + 1})`, format: mode };
+                }
+            }
+
+            if (winners.length >= needed) {
+                const topW = winners.slice(0, Math.min(winners.length, sampleWindow));
+                return { players: shuffleArray(topW).slice(0, needed), matchType: `Winners Match (R${minGames + 1})`, format: mode };
+            }
+
+            if (losers.length >= needed) {
+                const topL = losers.slice(0, Math.min(losers.length, sampleWindow));
+                return { players: shuffleArray(topL).slice(0, needed), matchType: `Losers Match (R${minGames + 1})`, format: mode };
+            }
+
+            const equalChosen = candidatePool.slice(0, needed);
+            return {
+                players: equalChosen,
+                matchType: isBridge ? `Round ${minGames + 1} Bridge` : `Round ${minGames + 1} Balanced`,
+                format: mode
+            };
+        }
+
+        function assignCourt(courtId, overrideMode = null) {
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court) return;
+
+            const mode = overrideMode || state.gameMode;
+            const needed = mode === 'singles' ? 2 : 4;
+            const bench = getAvailableBenchPlayers();
+            const selection = selectNextPlayers(bench, mode);
+
+            if (!selection) {
+                showToast(`Need at least ${needed} available active players on the bench for ${mode === 'singles' ? 'Singles (1v1)' : 'Pair (2v2)'}!`, 'warning');
+                return;
+            }
+
+            const { teamA, teamB } = splitIntoFreshTeams(selection.players, mode);
+            court.teamA = teamA;
+            court.teamB = teamB;
+            court.scoreA = 0;
+            court.scoreB = 0;
+            court.matchType = selection.matchType;
+            court.format = mode;
+
+            saveState();
+            renderAll();
+            showToast(`${court.name} assigned — ${mode === 'singles' ? '1v1 Singles' : '2v2 Pair'} (${selection.matchType})`, 'success');
+        }
+
+        function fillAllEmptyCourts() {
+            const needed = state.gameMode === 'singles' ? 2 : 4;
+            let filledCount = 0;
+            state.courts.forEach(court => {
+                if (court.teamA.length === 0 && court.teamB.length === 0) {
+                    const bench = getAvailableBenchPlayers();
+                    const selection = selectNextPlayers(bench, state.gameMode);
+                    if (selection) {
+                        const { teamA, teamB } = splitIntoFreshTeams(selection.players, state.gameMode);
+                        court.teamA = teamA;
+                        court.teamB = teamB;
+                        court.scoreA = 0;
+                        court.scoreB = 0;
+                        court.matchType = selection.matchType;
+                        court.format = state.gameMode;
+                        filledCount++;
+                    }
+                }
+            });
+
+            if (filledCount > 0) {
+                saveState();
+                renderAll();
+                showToast(`Assigned ${state.gameMode === 'singles' ? '1v1' : '2v2'} players to ${filledCount} empty court${filledCount > 1 ? 's' : ''}!`, 'success');
+            } else {
+                const emptyExists = state.courts.some(c => c.teamA.length === 0);
+                if (!emptyExists) {
+                    showToast('All courts already have active matches.', 'info');
+                } else {
+                    showToast(`Not enough bench players (need ${needed} per court for ${state.gameMode === 'singles' ? 'Singles' : 'Pairs'}).`, 'warning');
+                }
+            }
+        }
+
+        function clearCourt(courtId) {
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court) return;
+            court.teamA = [];
+            court.teamB = [];
+            court.scoreA = 0;
+            court.scoreB = 0;
+            court.matchType = null;
+            court.format = state.gameMode;
+            saveState();
+            renderAll();
+            showToast(`${court.name} cleared back to bench.`, 'info');
+        }
+
+        // ==========================================
+        // 11-POINT SCORING & MATCH COMPLETION
+        // ==========================================
+
+        function isWinningScore(scoreA, scoreB) {
+            if (scoreA === scoreB) return false;
+            const maxScore = Math.max(scoreA, scoreB);
+            const diff = Math.abs(scoreA - scoreB);
+            if (state.winByTwo) {
+                return maxScore >= 11 && diff >= 2;
+            }
+            return maxScore >= 11;
+        }
+
+        function adjustScore(courtId, team, delta) {
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court || court.teamA.length === 0) return;
+
+            if (team === 'A') {
+                const next = Math.max(0, court.scoreA + delta);
+                // Cap at 11 unless win-by-2 is enabled
+                if (!state.winByTwo && next > 11) return;
+                court.scoreA = next;
+            } else {
+                const next = Math.max(0, court.scoreB + delta);
+                if (!state.winByTwo && next > 11) return;
+                court.scoreB = next;
+            }
+
+            saveState();
+            renderCourts();
+        }
+
+        function quickSetScore(courtId, scoreA, scoreB) {
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court || court.teamA.length === 0) return;
+            court.scoreA = scoreA;
+            court.scoreB = scoreB;
+            saveState();
+            renderCourts();
+        }
+
+        function finishMatch(courtId) {
+            const court = state.courts.find(c => c.id === courtId);
+            const isValidTeamSizes = (court?.teamA.length === 1 && court?.teamB.length === 1) ||
+                                     (court?.teamA.length === 2 && court?.teamB.length === 2);
+            if (!court || !isValidTeamSizes) return;
+
+            if (!isWinningScore(court.scoreA, court.scoreB)) {
+                const ruleText = state.winByTwo
+                    ? 'A team must reach at least 11 points and lead by 2!'
+                    : 'A team must reach 11 points to complete the match!';
+                showToast(ruleText, 'warning');
+                return;
+            }
+
+            const teamAWon = court.scoreA > court.scoreB;
+            const winnerIds = teamAWon ? [...court.teamA] : [...court.teamB];
+            const loserIds = teamAWon ? [...court.teamB] : [...court.teamA];
+            const winScore = teamAWon ? court.scoreA : court.scoreB;
+            const loseScore = teamAWon ? court.scoreB : court.scoreA;
+
+            // Update winners stats
+            winnerIds.forEach((id, idx) => {
+                const p = getPlayerById(id);
+                if (p) {
+                    p.gamesPlayed += 1;
+                    p.wins += 1;
+                    p.pointsFor += winScore;
+                    p.pointsAgainst += loseScore;
+                    p.lastResult = 'win';
+                    p.lastPlayedAt = Date.now();
+                    if (winnerIds.length === 2) {
+                        const partnerId = winnerIds[idx === 0 ? 1 : 0];
+                        p.recentPartners = [partnerId, ...(p.recentPartners || [])].slice(0, 3);
+                    }
+                }
+            });
+
+            // Update losers stats
+            loserIds.forEach((id, idx) => {
+                const p = getPlayerById(id);
+                if (p) {
+                    p.gamesPlayed += 1;
+                    p.losses += 1;
+                    p.pointsFor += loseScore;
+                    p.pointsAgainst += winScore;
+                    p.lastResult = 'loss';
+                    p.lastPlayedAt = Date.now();
+                    if (loserIds.length === 2) {
+                        const partnerId = loserIds[idx === 0 ? 1 : 0];
+                        p.recentPartners = [partnerId, ...(p.recentPartners || [])].slice(0, 3);
+                    }
+                }
+            });
+
+            // Record in match history
+            const winnerNames = winnerIds.map(id => getPlayerById(id)?.name || 'Unknown');
+            const loserNames = loserIds.map(id => getPlayerById(id)?.name || 'Unknown');
+            const formatTag = winnerIds.length === 1 ? '1v1 Single' : '2v2 Pair';
+
+            state.history.unshift({
+                id: 'm_' + Date.now(),
+                courtName: court.name,
+                matchType: `${formatTag} • ${court.matchType || 'Open Play'}`,
+                winners: winnerNames,
+                losers: loserNames,
+                score: `${winScore} - ${loseScore}`,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            // Clear court for next rotation
+            const finishedCourtName = court.name;
+            court.teamA = [];
+            court.teamB = [];
+            court.scoreA = 0;
+            court.scoreB = 0;
+            court.matchType = null;
+            court.format = state.gameMode;
+
+            saveState();
+            renderAll();
+
+            const phase = getSessionPhaseInfo();
+            if (phase.isInitialRoundComplete && phase.totalActive > 0) {
+                showToast(`${finishedCourtName} finished! All players have played — Winners vs Winners & Losers vs Losers active!`, 'success');
+            } else {
+                showToast(`${finishedCourtName} result saved (${winScore}-${loseScore}). Winners & Losers updated!`, 'success');
+            }
+        }
+
+        // ==========================================
+        // COURT MANAGEMENT
+        // ==========================================
+
+        function addCourt() {
+            const nextNum = state.courts.length + 1;
+            state.courts.push({
+                id: 'court_' + nextNum + '_' + Date.now(),
+                name: `Court ${nextNum}`,
+                teamA: [],
+                teamB: [],
+                scoreA: 0,
+                scoreB: 0,
+                matchType: null
+            });
+            saveState();
+            renderAll();
+            showToast(`Added Court ${nextNum}`, 'success');
+        }
+
+        function removeCourt(courtId) {
+            if (state.courts.length <= 1) {
+                showToast('At least 1 court is required for Open Play.', 'warning');
+                return;
+            }
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court) return;
+            if (court.teamA.length > 0 || court.teamB.length > 0) {
+                showToast('Clear or finish the active match before removing this court.', 'warning');
+                return;
+            }
+            state.courts = state.courts.filter(c => c.id !== courtId);
+            // Re-number court names cleanly
+            state.courts.forEach((c, idx) => {
+                c.name = `Court ${idx + 1}`;
+            });
+            saveState();
+            renderAll();
+            showToast('Court removed.', 'info');
+        }
+
+        // ==========================================
+        // PLAYER ROSTER & SWAP MANAGEMENT
+        // ==========================================
+
+        function handleAddPlayer(e) {
+            e.preventDefault();
+            const input = document.getElementById('newPlayerName');
+            const name = input.value.trim();
+            if (!name) return;
+
+            // New late-joiners start at 0 games so the equal-opportunity engine prioritizes them immediately
+            state.players.push({
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                name,
+                active: true,
+                gamesPlayed: 0,
+                wins: 0,
+                losses: 0,
+                pointsFor: 0,
+                pointsAgainst: 0,
+                lastResult: 'unplayed',
+                lastPlayedAt: 0,
+                recentPartners: []
+            });
+
+            input.value = '';
+            saveState();
+            renderAll();
+            showToast(`Added ${name} to roster (prioritized for next court).`, 'success');
+        }
+
+        function togglePlayerActive(playerId) {
+            const onCourt = getOnCourtPlayerIds();
+            if (onCourt.has(playerId)) {
+                showToast('Cannot set a player to Resting while they are currently on a court.', 'warning');
+                return;
+            }
+            const p = getPlayerById(playerId);
+            if (!p) return;
+            p.active = !p.active;
+            saveState();
+            renderAll();
+        }
+
+        function removePlayer(playerId) {
+            const onCourt = getOnCourtPlayerIds();
+            if (onCourt.has(playerId)) {
+                showToast('Remove player from court before deleting from roster.', 'warning');
+                return;
+            }
+            const p = getPlayerById(playerId);
+            state.players = state.players.filter(pl => pl.id !== playerId);
+            saveState();
+            renderAll();
+            if (p) showToast(`Removed ${p.name}.`, 'info');
+        }
+
+        function setRosterFilter(filter) {
+            currentRosterFilter = filter;
+            document.querySelectorAll('.roster-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-navy-900', 'text-white', 'font-bold');
+                btn.classList.add('bg-white', 'text-slate-600', 'font-semibold');
+            });
+            const activeBtnId = 'filter' + filter.charAt(0).toUpperCase() + filter.slice(1);
+            const activeBtn = document.getElementById(activeBtnId);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'text-slate-600', 'font-semibold');
+                activeBtn.classList.add('bg-navy-900', 'text-white', 'font-bold');
+            }
+            renderRoster();
+        }
+
+        // Swap Player Modal Logic
+        function openSwapModal(courtId, team, slotIndex) {
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court) return;
+            activeSwapContext = { courtId, team, slotIndex };
+            const currentId = team === 'A' ? court.teamA[slotIndex] : court.teamB[slotIndex];
+            const currentPlayer = getPlayerById(currentId);
+            document.getElementById('swapTargetLabel').textContent = `${court.name} (replacing ${currentPlayer ? currentPlayer.name : 'slot'})`;
+            document.getElementById('swapSearchInput').value = '';
+            renderSwapCandidates();
+            const modal = document.getElementById('swapModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSwapModal() {
+            activeSwapContext = null;
+            const modal = document.getElementById('swapModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderSwapCandidates() {
+            const query = document.getElementById('swapSearchInput').value.toLowerCase().trim();
+            const bench = getAvailableBenchPlayers().filter(p => p.name.toLowerCase().includes(query));
+            const container = document.getElementById('swapCandidatesList');
+
+            if (bench.length === 0) {
+                container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No available bench players match your search.</div>`;
+                return;
+            }
+
+            container.innerHTML = bench.map(p => {
+                const badge = getBracketBadgeHTML(p);
+                return `
+                    <button onclick="executePlayerSwap('${p.id}')" class="w-full px-3.5 py-2.5 text-left hover:bg-court-50 flex items-center justify-between transition">
+                        <div>
+                            <div class="font-semibold text-sm text-slate-800">${escapeHTML(p.name)}</div>
+                            <div class="text-[11px] text-slate-500">GP: ${p.gamesPlayed} &bull; ${p.wins}W-${p.losses}L</div>
+                        </div>
+                        ${badge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function executePlayerSwap(newPlayerId) {
+            if (!activeSwapContext) return;
+            const { courtId, team, slotIndex } = activeSwapContext;
+            const court = state.courts.find(c => c.id === courtId);
+            if (!court) return;
+
+            if (team === 'A') {
+                court.teamA[slotIndex] = newPlayerId;
+            } else {
+                court.teamB[slotIndex] = newPlayerId;
+            }
+
+            closeSwapModal();
+            saveState();
+            renderAll();
+            showToast('Player swapped on court!', 'success');
+        }
+
+        // Bulk Add Modal Logic
+        function openBulkAddModal() {
+            document.getElementById('bulkNamesInput').value = '';
+            const modal = document.getElementById('bulkModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBulkAddModal() {
+            const modal = document.getElementById('bulkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitBulkPlayers() {
+            const raw = document.getElementById('bulkNamesInput').value;
+            const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
+            if (names.length === 0) {
+                showToast('Please enter at least one player name.', 'warning');
+                return;
+            }
+            names.forEach(name => {
+                state.players.push({
+                    id: 'p_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                    name,
+                    active: true,
+                    gamesPlayed: 0,
+                    wins: 0,
+                    losses: 0,
+                    pointsFor: 0,
+                    pointsAgainst: 0,
+                    lastResult: 'unplayed',
+                    lastPlayedAt: 0,
+                    recentPartners: []
+                });
+            });
+            closeBulkAddModal();
+            saveState();
+            renderAll();
+            showToast(`Imported ${names.length} players!`, 'success');
+        }
+
+        function loadSample32Players() {
+            const existingNames = new Set(state.players.map(p => p.name.toLowerCase()));
+            let added = 0;
+            SAMPLE_PLAYERS_LIST.forEach((name, idx) => {
+                if (!existingNames.has(name.toLowerCase())) {
+                    state.players.push({
+                        id: 'p_' + (idx + 1) + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                        name,
+                        active: true,
+                        gamesPlayed: 0,
+                        wins: 0,
+                        losses: 0,
+                        pointsFor: 0,
+                        pointsAgainst: 0,
+                        lastResult: 'unplayed',
+                        lastPlayedAt: 0,
+                        recentPartners: []
+                    });
+                    added++;
+                }
+            });
+            if (added > 0) {
+                saveState();
+                renderAll();
+                showToast(`Loaded ${added} sample players!`, 'success');
+            } else {
+                showToast('All 32 sample players are already in the roster.', 'info');
+            }
+        }
+
+        // Reset Modals
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetScoresOnly() {
+            state.players.forEach(p => {
+                p.gamesPlayed = 0;
+                p.wins = 0;
+                p.losses = 0;
+                p.pointsFor = 0;
+                p.pointsAgainst = 0;
+                p.lastResult = 'unplayed';
+                p.lastPlayedAt = 0;
+                p.recentPartners = [];
+            });
+            state.courts.forEach(c => {
+                c.teamA = [];
+                c.teamB = [];
+                c.scoreA = 0;
+                c.scoreB = 0;
+                c.matchType = null;
+            });
+            state.history = [];
+            closeResetModal();
+            saveState();
+            renderAll();
+            showToast('Scores cleared! All players reset to Round 1.', 'info');
+        }
+
+        function resetToEmptySession() {
+            state.players = [];
+            state.courts = createDefaultCourts(1);
+            state.history = [];
+            closeResetModal();
+            saveState();
+            renderAll();
+            showToast('Cleared all players and reset to 1 empty court!', 'info');
+        }
+
+        // ==========================================
+        // RENDERING FUNCTIONS
+        // ==========================================
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getBracketBadgeHTML(player) {
+            if (!player.active) {
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Resting</span>`;
+            }
+            if (player.lastResult === 'win') {
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Winner</span>`;
+            }
+            if (player.lastResult === 'loss') {
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 border border-sky-200">Loser</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">Unplayed</span>`;
+        }
+
+        function renderHeaderStats() {
+            const activePlayers = state.players.filter(p => p.active);
+            const winners = activePlayers.filter(p => p.lastResult === 'win');
+            const losers = activePlayers.filter(p => p.lastResult === 'loss');
+            const phase = getSessionPhaseInfo();
+
+            document.getElementById('statActivePlayers').textContent = activePlayers.length;
+            document.getElementById('statCurrentRound').textContent = `Round ${phase.currentRound}`;
+            document.getElementById('statRoundRemaining').textContent = phase.remainingInRound;
+            document.getElementById('statWinnersCount').textContent = winners.length;
+            document.getElementById('statLosersCount').textContent = losers.length;
+            document.getElementById('statCompletedMatches').textContent = state.history.length;
+            document.getElementById('courtCountBadge').textContent = state.courts.length;
+            document.getElementById('historyCountBadge').textContent = state.history.length;
+
+            const phaseBadge = document.getElementById('phaseBadge');
+            const progressLabel = document.getElementById('phaseProgressLabel');
+            const progressBar = document.getElementById('phaseProgressBar');
+
+            if (activePlayers.length === 0) {
+                phaseBadge.textContent = 'Ready — Add Players';
+                phaseBadge.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/60 text-slate-300 border border-slate-600';
+                progressLabel.textContent = 'Round 1 Progress: 0%';
+                progressBar.style.width = '0%';
+            } else if (!phase.isInitialRoundComplete) {
+                phaseBadge.textContent = `Round ${phase.currentRound}: Equal Start (${phase.remainingInRound} left)`;
+                phaseBadge.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                progressLabel.textContent = `Round ${phase.currentRound} Progress: ${phase.pct}% (GP: ${phase.minGames}–${phase.maxGames})`;
+                progressBar.style.width = `${phase.pct}%`;
+            } else {
+                phaseBadge.textContent = `Round ${phase.currentRound}: Winners vs Winners / Losers vs Losers`;
+                phaseBadge.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                progressLabel.textContent = `Round ${phase.currentRound} Progress: ${phase.pct}% (GP: ${phase.minGames}–${phase.maxGames})`;
+                progressBar.style.width = `${phase.pct}%`;
+            }
+
+            // Preview Next Queue
+            const bench = getAvailableBenchPlayers();
+            const needed = state.gameMode === 'singles' ? 2 : 4;
+            const nextUp = selectNextPlayers(bench, state.gameMode);
+            const nextSummary = document.getElementById('nextQueueSummary');
+            if (state.players.length === 0) {
+                nextSummary.textContent = 'Add players on the right to start';
+            } else if (nextUp) {
+                const names = nextUp.players.map(p => `${p.name.split(' ')[0]} (${p.gamesPlayed}GP)`).join(', ');
+                nextSummary.innerHTML = `<span class="text-navy-900 font-bold">${nextUp.matchType}:</span> ${escapeHTML(names)}`;
+            } else {
+                nextSummary.textContent = `Waiting for players (${bench.length}/${needed} on bench)`;
+            }
+        }
+
+        function renderCourts() {
+            const grid = document.getElementById('courtsGrid');
+            const defaultNeeded = state.gameMode === 'singles' ? 2 : 4;
+            const modeLabel = state.gameMode === 'singles' ? 'Next 2 Players (1v1)' : 'Next 4 Players (2v2)';
+
+            grid.innerHTML = state.courts.map(court => {
+                const isSinglesMatch = court.teamA.length === 1 && court.teamB.length === 1;
+                const isDoublesMatch = court.teamA.length === 2 && court.teamB.length === 2;
+                const hasMatch = isSinglesMatch || isDoublesMatch;
+
+                if (!hasMatch) {
+                    const benchCount = getAvailableBenchPlayers().length;
+                    return `
+                        <div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-5 flex flex-col justify-between min-h-[300px] shadow-xs hover:border-court-500 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-extrabold text-base text-slate-800">${escapeHTML(court.name)}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Open Court</span>
+                                    ${state.courts.length > 1 ? `
+                                        <button onclick="removeCourt('${court.id}')" class="text-slate-400 hover:text-rose-500 p-1 transition" title="Remove Court">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <div class="my-6 text-center flex flex-col items-center gap-3">
+                                <div class="w-12 h-12 rounded-2xl bg-court-50 text-court-600 flex items-center justify-center text-xl border border-court-200">
+                                    <i class="fa-solid fa-table-tennis-paddle-ball"></i>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-sm text-slate-700">Ready for ${modeLabel}</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">${benchCount} active players waiting on bench (need ${defaultNeeded})</p>
+                                </div>
+                                <div class="mt-1 flex flex-wrap items-center justify-center gap-2">
+                                    <button onclick="assignCourt('${court.id}')" class="bg-court-600 hover:bg-court-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition active:scale-95">
+                                        <i class="fa-solid fa-user-check"></i>
+                                        <span>Assign ${state.gameMode === 'singles' ? '1v1 Single' : '2v2 Pair'}</span>
+                                    </button>
+                                    <button onclick="assignCourt('${court.id}', '${state.gameMode === 'singles' ? 'doubles' : 'singles'}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-3 py-2.5 rounded-xl border border-slate-200 transition active:scale-95" title="Assign this court in the alternate format">
+                                        ${state.gameMode === 'singles' ? 'Or 2v2 Pair' : 'Or 1v1 Single'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] text-center text-slate-400 border-t border-slate-100 pt-2.5">
+                                Auto-matches Equal GP &rarr; Winners vs Winners / Losers vs Losers
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Active Match Card (supports 1v1 Singles or 2v2 Doubles)
+                const pA1 = getPlayerById(court.teamA[0]);
+                const pA2 = isDoublesMatch ? getPlayerById(court.teamA[1]) : null;
+                const pB1 = getPlayerById(court.teamB[0]);
+                const pB2 = isDoublesMatch ? getPlayerById(court.teamB[1]) : null;
+
+                const readyToFinish = isWinningScore(court.scoreA, court.scoreB);
+                const teamAWon = readyToFinish && court.scoreA > court.scoreB;
+                const teamBWon = readyToFinish && court.scoreB > court.scoreA;
+
+                let matchBadgeStyle = 'bg-amber-400/20 text-amber-200 border-amber-400/30';
+                if ((court.matchType || '').includes('Winners')) matchBadgeStyle = 'bg-emerald-400/20 text-emerald-200 border-emerald-400/30';
+                if ((court.matchType || '').includes('Losers')) matchBadgeStyle = 'bg-sky-400/20 text-sky-200 border-sky-400/30';
+
+                const formatBadge = isSinglesMatch
+                    ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-400/20 text-purple-200 border border-purple-400/30">1v1 Single</span>'
+                    : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-lime-400/20 text-lime-200 border border-lime-400/30">2v2 Pair</span>';
+
+                return `
+                    <div class="bg-white rounded-2xl border ${readyToFinish ? 'border-lime-400 match-point-glow' : 'border-slate-200'} shadow-md overflow-hidden flex flex-col">
+                        <!-- Court Card Header -->
+                        <div class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-display font-extrabold text-base">${escapeHTML(court.name)}</span>
+                                ${formatBadge}
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${matchBadgeStyle}">
+                                    ${escapeHTML(court.matchType || 'Open Play')}
+                                </span>
+                            </div>
+                            <button onclick="clearCourt('${court.id}')" class="text-xs text-slate-400 hover:text-rose-300 flex items-center gap-1 transition shrink-0" title="Cancel match & return players to bench">
+                                <i class="fa-solid fa-xmark"></i> Clear
+                            </button>
+                        </div>
+
+                        <!-- Visual Court Playing Surface -->
+                        <div class="court-surface court-lines p-4 text-white flex flex-col gap-3">
+                            <!-- TEAM / PLAYER A -->
+                            <div class="bg-navy-950/45 backdrop-blur-xs rounded-xl p-3 border ${teamAWon ? 'border-limeball ring-1 ring-limeball' : 'border-white/15'} flex items-center justify-between gap-2">
+                                <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/15 text-limeball">${isSinglesMatch ? 'Player A' : 'Team A'}</span>
+                                        ${teamAWon ? '<span class="text-[10px] font-bold text-limeball"><i class="fa-solid fa-crown mr-0.5"></i>WINNER</span>' : ''}
+                                    </div>
+                                    ${renderCourtPlayerSlot(court.id, 'A', 0, pA1)}
+                                    ${isDoublesMatch ? renderCourtPlayerSlot(court.id, 'A', 1, pA2) : ''}
+                                </div>
+
+                                <!-- Team A 11-Point Score Control -->
+                                <div class="flex items-center gap-1.5 bg-navy-950/70 p-1.5 rounded-xl border border-white/10">
+                                    <button onclick="adjustScore('${court.id}', 'A', -1)" class="w-8 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center transition active:scale-90">-</button>
+                                    <div class="w-11 text-center font-display font-extrabold text-2xl ${teamAWon ? 'text-limeball' : 'text-white'}">${court.scoreA}</div>
+                                    <button onclick="adjustScore('${court.id}', 'A', 1)" class="w-8 h-9 rounded-lg bg-court-500 hover:bg-court-400 text-navy-950 font-extrabold flex items-center justify-center transition active:scale-90">+</button>
+                                </div>
+                            </div>
+
+                            <!-- Net Divider Label -->
+                            <div class="flex items-center justify-center -my-1 z-10">
+                                <span class="px-2.5 py-0.5 rounded-full bg-navy-900/90 text-[10px] font-bold uppercase tracking-widest text-slate-300 border border-white/15">
+                                    Kitchen / Net &bull; To 11
+                                </span>
+                            </div>
+
+                            <!-- TEAM / PLAYER B -->
+                            <div class="bg-navy-950/45 backdrop-blur-xs rounded-xl p-3 border ${teamBWon ? 'border-limeball ring-1 ring-limeball' : 'border-white/15'} flex items-center justify-between gap-2">
+                                <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/15 text-sky-300">${isSinglesMatch ? 'Player B' : 'Team B'}</span>
+                                        ${teamBWon ? '<span class="text-[10px] font-bold text-limeball"><i class="fa-solid fa-crown mr-0.5"></i>WINNER</span>' : ''}
+                                    </div>
+                                    ${renderCourtPlayerSlot(court.id, 'B', 0, pB1)}
+                                    ${isDoublesMatch ? renderCourtPlayerSlot(court.id, 'B', 1, pB2) : ''}
+                                </div>
+
+                                <!-- Team B 11-Point Score Control -->
+                                <div class="flex items-center gap-1.5 bg-navy-950/70 p-1.5 rounded-xl border border-white/10">
+                                    <button onclick="adjustScore('${court.id}', 'B', -1)" class="w-8 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center transition active:scale-90">-</button>
+                                    <div class="w-11 text-center font-display font-extrabold text-2xl ${teamBWon ? 'text-limeball' : 'text-white'}">${court.scoreB}</div>
+                                    <button onclick="adjustScore('${court.id}', 'B', 1)" class="w-8 h-9 rounded-lg bg-court-500 hover:bg-court-400 text-navy-950 font-extrabold flex items-center justify-center transition active:scale-90">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Court Footer: Quick 11-pt helpers & Finish Match -->
+                        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 text-[11px]">
+                                <span class="text-slate-400 font-medium">Quick:</span>
+                                <button onclick="quickSetScore('${court.id}', 11, ${court.scoreB >= 11 ? 9 : court.scoreB})" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-court-500 text-slate-700 font-semibold transition">A 11</button>
+                                <button onclick="quickSetScore('${court.id}', ${court.scoreA >= 11 ? 9 : court.scoreA}, 11)" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-court-500 text-slate-700 font-semibold transition">B 11</button>
+                            </div>
+
+                            <button onclick="finishMatch('${court.id}')"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95 ${
+                                    readyToFinish
+                                        ? 'bg-court-600 hover:bg-court-700 text-white shadow-sm'
+                                        : 'bg-slate-200 text-slate-500 hover:bg-slate-300'
+                                }">
+                                <i class="fa-solid fa-flag-checkered"></i>
+                                <span>Finish Match</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCourtPlayerSlot(courtId, team, slotIndex, player) {
+            if (!player) {
+                return `<div class="text-xs text-slate-300 italic">Empty Slot</div>`;
+            }
+            const tag = player.lastResult === 'win' ? 'W' : player.lastResult === 'loss' ? 'L' : 'New';
+            const tagColor = player.lastResult === 'win' ? 'text-emerald-300' : player.lastResult === 'loss' ? 'text-sky-300' : 'text-amber-300';
+            return `
+                <div class="flex items-center justify-between gap-1 group">
+                    <div class="truncate text-xs sm:text-sm font-semibold text-white">
+                        ${escapeHTML(player.name)}
+                        <span class="text-[10px] font-normal ${tagColor} ml-1">(${tag} &bull; ${player.wins}-${player.losses})</span>
+                    </div>
+                    <button onclick="openSwapModal('${courtId}', '${team}', ${slotIndex})" class="text-[11px] text-white/60 hover:text-limeball px-1.5 py-0.5 rounded hover:bg-white/10 transition" title="Swap player">
+                        <i class="fa-solid fa-repeat"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderRoster() {
+            const query = document.getElementById('playerSearchInput').value.toLowerCase().trim();
+            const onCourtIds = getOnCourtPlayerIds();
+
+            document.getElementById('rosterTotalCount').textContent = state.players.length;
+
+            const filtered = state.players.filter(p => {
+                if (query && !p.name.toLowerCase().includes(query)) return false;
+                if (currentRosterFilter === 'unplayed') return p.active && p.gamesPlayed === 0;
+                if (currentRosterFilter === 'win') return p.active && p.lastResult === 'win';
+                if (currentRosterFilter === 'loss') return p.active && p.lastResult === 'loss';
+                if (currentRosterFilter === 'resting') return !p.active;
+                return true;
+            });
+            // Sort: On Court first, then Active vs Resting, then fewest gamesPlayed, then longest waiting
+            filtered.sort((a, b) => {
+                const aCourt = onCourtIds.has(a.id) ? 0 : 1;
+                const bCourt = onCourtIds.has(b.id) ? 0 : 1;
+                if (aCourt !== bCourt) return aCourt - bCourt;
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                if (a.gamesPlayed !== b.gamesPlayed) return a.gamesPlayed - b.gamesPlayed;
+                return (a.lastPlayedAt || 0) - (b.lastPlayedAt || 0);
+            });
+
+            const listEl = document.getElementById('rosterList');
+            if (state.players.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-6 text-center flex flex-col items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-600">No players added yet</p>
+                        <p class="text-[11px] text-slate-400 max-w-[230px]">Add players one-by-one above, use Bulk Add, or load 32 sample players to test immediately.</p>
+                        <button onclick="loadSample32Players()" class="mt-1 px-3 py-1.5 rounded-lg bg-court-600 hover:bg-court-700 text-white text-xs font-bold transition">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Load 32 Sample Players
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No players found matching current filter.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(p => {
+                const isOnCourt = onCourtIds.has(p.id);
+                const courtObj = isOnCourt ? state.courts.find(c => c.teamA.includes(p.id) || c.teamB.includes(p.id)) : null;
+
+                return `
+                    <div class="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-2 transition ${!p.active ? 'opacity-60' : ''}">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-semibold text-sm text-slate-800 truncate">${escapeHTML(p.name)}</span>
+                                ${isOnCourt ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-limeball text-navy-950">${escapeHTML(courtObj?.name || 'Playing')}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                                ${getBracketBadgeHTML(p)}
+                                <span>GP: <strong class="text-slate-700">${p.gamesPlayed}</strong></span>
+                                <span>&bull;</span>
+                                <span>${p.wins}W - ${p.losses}L</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <button onclick="togglePlayerActive('${p.id}')"
+                                class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                                    p.active
+                                        ? 'bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200'
+                                        : 'bg-court-50 border-court-200 text-court-700 hover:bg-court-100'
+                                }"
+                                title="${p.active ? 'Set player to Resting' : 'Check player back in'}">
+                                ${p.active ? 'Rest' : 'Play'}
+                            </button>
+                            <button onclick="removePlayer('${p.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg transition" title="Delete player">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getSortedLeaderboard() {
+            return [...state.players].sort((a, b) => {
+                if (b.wins !== a.wins) return b.wins - a.wins;
+                const diffA = a.pointsFor - a.pointsAgainst;
+                const diffB = b.pointsFor - b.pointsAgainst;
+                if (diffB !== diffA) return diffB - diffA;
+                return b.pointsFor - a.pointsFor;
+            });
+        }
+
+        function renderLeaderboard() {
+            const sorted = getSortedLeaderboard();
+            const tbody = document.getElementById('leaderboardBody');
+
+            if (sorted.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-xs text-slate-400">
+                            No players in the roster yet. Add players on the right to start tracking standings!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map((p, idx) => {
+                const winPct = p.gamesPlayed > 0 ? Math.round((p.wins / p.gamesPlayed) * 100) : 0;
+                const diff = p.pointsFor - p.pointsAgainst;
+                const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+                const diffColor = diff > 0 ? 'text-emerald-600 font-bold' : diff < 0 ? 'text-rose-600' : 'text-slate-500';
+
+                let rankDisplay = `<span class="font-bold text-slate-500">${idx + 1}</span>`;
+                if (idx === 0 && p.wins > 0) rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-extrabold text-xs">1</span>`;
+                if (idx === 1 && p.wins > 0) rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-extrabold text-xs">2</span>`;
+                if (idx === 2 && p.wins > 0) rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-extrabold text-xs">3</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="py-2.5 px-3">${rankDisplay}</td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHTML(p.name)}</td>
+                        <td class="py-2.5 px-3">${getBracketBadgeHTML(p)}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-600">${p.gamesPlayed}</td>
+                        <td class="py-2.5 px-3 text-center font-semibold text-slate-800">${p.wins} - ${p.losses}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-600">${winPct}%</td>
+                        <td class="py-2.5 px-3 text-center text-xs text-slate-500">${p.pointsFor} / ${p.pointsAgainst}</td>
+                        <td class="py-2.5 px-3 text-right ${diffColor}">${diffStr}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('matchHistoryList');
+            if (state.history.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">No completed matches yet. Finish a game on any court to record results!</p>`;
+                return;
+            }
+
+            container.innerHTML = state.history.map(m => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-bold text-navy-900">${escapeHTML(m.courtName)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">${escapeHTML(m.matchType)}</span>
+                            <span class="text-slate-400">&bull; ${escapeHTML(m.timestamp)}</span>
+                        </div>
+                        <div class="text-xs sm:text-sm">
+                            <span class="font-bold text-emerald-700"><i class="fa-solid fa-trophy text-amber-500 mr-1"></i>${escapeHTML(m.winners.join(' & '))}</span>
+                            <span class="text-slate-400 mx-1.5">def.</span>
+                            <span class="text-slate-600">${escapeHTML(m.losers.join(' & '))}</span>
+                        </div>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-navy-900 text-limeball font-display font-extrabold text-sm">
+                        ${escapeHTML(m.score)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            const isSingles = state.gameMode === 'singles';
+            const btnDoubles = document.getElementById('modeBtnDoubles');
+            const btnSingles = document.getElementById('modeBtnSingles');
+            const headerModeLabel = document.getElementById('headerModeLabel');
+
+            if (btnDoubles && btnSingles) {
+                if (isSingles) {
+                    btnSingles.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-limeball text-navy-950 transition';
+                    btnDoubles.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+                } else {
+                    btnDoubles.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-limeball text-navy-950 transition';
+                    btnSingles.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+                }
+            }
+            if (headerModeLabel) {
+                headerModeLabel.textContent = isSingles ? 'Singles (1v1)' : 'Doubles (2v2)';
+            }
+
+            document.getElementById('winByTwoToggle').checked = state.winByTwo;
+            document.getElementById('targetScoreText').textContent = state.winByTwo ? '11 (Win by 2)' : '11';
+            renderHeaderStats();
+            renderCourts();
+            renderRoster();
+            renderLeaderboard();
+            renderHistory();
+        }
+
+        // ==========================================
+        // TABS, CSV EXPORT & TOAST NOTIFICATIONS
+        // ==========================================
+
+        function switchBottomTab(tab) {
+            const btnL = document.getElementById('tabBtnLeaderboard');
+            const btnH = document.getElementById('tabBtnHistory');
+            const contentL = document.getElementById('tabContentLeaderboard');
+            const contentH = document.getElementById('tabContentHistory');
+
+            if (tab === 'leaderboard') {
+                btnL.className = 'px-4 py-2.5 text-sm font-bold border-b-2 border-court-600 text-court-700 transition';
+                btnH.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+                contentL.classList.remove('hidden');
+                contentH.classList.add('hidden');
+            } else {
+                btnH.className = 'px-4 py-2.5 text-sm font-bold border-b-2 border-court-600 text-court-700 transition';
+                btnL.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+                contentH.classList.remove('hidden');
+                contentL.classList.add('hidden');
+            }
+        }
+
+        function exportLeaderboardCSV() {
+            const sorted = getSortedLeaderboard();
+            if (sorted.length === 0) {
+                showToast('No players to export yet.', 'warning');
+                return;
+            }
+            const headers = ['Rank', 'Player Name', 'Bracket Status', 'Games Played', 'Wins', 'Losses', 'Points For', 'Points Against', 'Point Diff'];
+            const rows = sorted.map((p, idx) => [
+                idx + 1,
+                `"${p.name.replace(/"/g, '""')}"`,
+                p.lastResult.toUpperCase(),
+                p.gamesPlayed,
+                p.wins,
+                p.losses,
+                p.pointsFor,
+                p.pointsAgainst,
+                p.pointsFor - p.pointsAgainst
+            ]);
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `pickleball_open_play_standings_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Standings exported to CSV!', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            let colors = 'bg-navy-900 text-white border-slate-700';
+            let icon = 'fa-circle-info text-sky-400';
+            if (type === 'success') {
+                colors = 'bg-navy-900 text-white border-emerald-500/50';
+                icon = 'fa-circle-check text-limeball';
+            } else if (type === 'warning') {
+                colors = 'bg-amber-950 text-amber-100 border-amber-500/50';
+                icon = 'fa-triangle-exclamation text-amber-400';
+            }
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // Event Listeners
+        document.getElementById('winByTwoToggle').addEventListener('change', (e) => {
+            state.winByTwo = e.target.checked;
+            saveState();
+            renderAll();
+            showToast(state.winByTwo ? 'Enabled Win-by-2 rule (11+ pts).' : 'Set exact 11-point cap.', 'info');
+        });
+
+        // Boot App
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
